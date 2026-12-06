@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORGE — 24/7 Android APK Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="brand-lockup">
+        <div class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 6h16M4 12h10M4 18h6" /></svg>
+        </div>
+        <div>
+          <div class="brand-title">FORGE</div>
+          <div class="brand-sub">24/7 SERVERLESS APK FOUNDRY</div>
+        </div>
+      </div>
+      <form id="setupForm" class="hidden">
+        <h1>Connect Private Builder</h1>
+        <p class="auth-desc">Connect your private GitHub repository once. Your token is encrypted locally with your personal password.</p>
+        <div class="field">
+          <label for="repoInput">Builder Repository (owner/repo)</label>
+          <input id="repoInput" type="text" value="pressurescriptVoid/HTML-to-APK" required />
+        </div>
+        <div class="field">
+          <label for="tokenInput">GitHub Personal Access Token</label>
+          <input id="tokenInput" type="password" placeholder="github_pat_... or ghp_..." required />
+        </div>
+        <div class="field">
+          <label for="setupPassInput">Create Unlock Password</label>
+          <input id="setupPassInput" type="password" placeholder="e.g. 13.12.2023" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">ENCRYPT &amp; ENTER STUDIO</button>
+      </form>
+      <form id="unlockForm" class="hidden">
+        <h1>Workshop Access</h1>
+        <p class="auth-desc">Enter your unlock password to decrypt your private GitHub Actions build pipeline.</p>
+        <div class="field">
+          <label for="unlockPassInput">Access Password</label>
+          <input id="unlockPassInput" type="password" placeholder="Enter access password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">UNLOCK STUDIO</button>
+        <button id="resetVaultBtn" type="button" class="link-btn">Change Repository or Token</button>
+      </form>
+      <div id="authError" class="error-banner hidden"></div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-lockup" style="margin-bottom:0">
+          <div class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 6h16M4 12h10M4 18h6" /></svg>
+          </div>
+          <div>
+            <div class="brand-title">FORGE</div>
+            <div class="brand-sub">GITHUB ACTIONS // CAPACITOR 6</div>
+          </div>
+        </div>
+        <div class="status-pill"><span class="pulse-dot"></span><span id="repoBadge">CONNECTED</span></div>
+      </div>
+      <div class="topbar-actions">
+        <button id="saveFileBtn" class="btn btn-ghost btn-sm">SYNC PREVIEW</button>
+        <button id="buildApkBtn" class="btn btn-accent">BUILD APK</button>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm">LOCK</button>
+      </div>
+    </header>
+    <nav class="mobile-tabs">
+      <button class="mobile-tab active" data-pane="paneConfig">1. PROJECT</button>
+      <button class="mobile-tab" data-pane="paneEditor">2. CODE &amp; BUILD</button>
+      <button class="mobile-tab" data-pane="paneEmulator">3. EMULATOR</button>
+    </nav>
+    <main class="workspace-grid">
+      <section id="paneConfig" class="panel">
+        <div class="panel-head">
+          <span class="panel-title"><span class="accent-sq"></span>PROJECT &amp; MANIFEST</span>
+          <button id="loadDemoBtn" class="btn btn-ghost btn-sm">DEMO</button>
+        </div>
+        <div class="panel-scroll">
+          <div id="dropzone" class="dropzone">
+            <div class="dropzone-title">Drop HTML or ZIP Archive</div>
+            <div class="dropzone-sub">Click to browse (.html, .htm, .zip)</div>
+            <input id="projectUploadInput" type="file" accept=".html,.htm,.zip" hidden />
+          </div>
+          <div class="section-bar">
+            <span class="section-label">Workspace Files</span>
+            <button id="newFileBtn" class="btn btn-ghost btn-sm">+ FILE</button>
+          </div>
+          <div id="fileList" class="file-list"></div>
+          <div class="section-bar"><span class="section-label">Android Application</span></div>
+          <div class="icon-row">
+            <div class="icon-preview-box"><img id="iconPreviewImg" alt="App Icon" /></div>
+            <div class="icon-controls">
+              <button id="uploadIconBtn" type="button" class="btn btn-ghost btn-sm">UPLOAD ICON</button>
+              <input id="iconUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+              <div class="color-picker-wrap"><input id="iconBgInput" type="color" value="#121418" /><span>Adaptive BG</span></div>
+            </div>
+          </div>
+          <div class="field"><label for="appNameInput">App Name</label><input id="appNameInput" type="text" value="FORGE Pulse" maxlength="50" /></div>
+          <div class="field"><label for="appIdInput">Package ID (Reverse Domain)</label><input id="appIdInput" type="text" value="com.forge.pulse" /></div>
+          <div class="field-row">
+            <div class="field"><label for="versionNameInput">Version</label><input id="versionNameInput" type="text" value="1.0.0" /></div>
+            <div class="field"><label for="versionCodeInput">Build Code</label><input id="versionCodeInput" type="number" min="1" value="1" /></div>
+          </div>
+          <div class="field">
+            <label for="orientationInput">Screen Orientation</label>
+            <select id="orientationInput">
+              <option value="unspecified">Auto (Sensor)</option>
+              <option value="portrait">Locked Portrait</option>
+              <option value="landscape">Locked Landscape</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section id="paneEditor" class="center-col mobile-hidden">
+        <div class="panel editor-panel">
+          <div class="panel-head">
+            <span class="panel-title"><span class="accent-sq"></span>SOURCE EDITOR</span>
+            <span class="active-file-badge"><span id="dirtyDot" class="dirty-dot hidden"></span><span id="activeFileName">index.html</span></span>
+          </div>
+          <div class="editor-toolbar">
+            <span id="editorStats" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-2)">0 lines</span>
+            <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;cursor:pointer">
+              <input id="liveSyncCheck" type="checkbox" checked /> AUTO-SYNC PREVIEW
+            </label>
+          </div>
+          <div class="editor-wrap"><div id="lineNumbers" class="line-numbers">1</div><textarea id="codeEditor" class="code-textarea" spellcheck="false"></textarea></div>
+        </div>
+        <div class="panel build-panel">
+          <div class="panel-head">
+            <span class="panel-title"><span class="accent-sq orange"></span>CLOUD APK PIPELINE</span>
+            <span id="buildPercent" style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--blue)">IDLE</span>
+          </div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+          <div class="pipeline-steps">
+            <div class="pipe-step" data-stage="UPLOAD">1. UPLOAD</div>
+            <div class="pipe-step" data-stage="SETUP">2. SDK/JAVA</div>
+            <div class="pipe-step" data-stage="CAPACITOR">3. CAPACITOR</div>
+            <div class="pipe-step" data-stage="GRADLE">4. GRADLE</div>
+            <div class="pipe-step" data-stage="SIGN">5. SIGN APK</div>
+            <div class="pipe-step" data-stage="PUBLISH">6. RELEASE</div>
+          </div>
+          <div class="build-body">
+            <div id="buildTerminal" class="build-terminal">FORGE 24/7 Cloud Compiler ready. Press BUILD APK to compile via GitHub Actions.</div>
+            <div id="artifactCard" class="artifact-card hidden">
+              <div class="artifact-top">
+                <div id="artifactQr" class="artifact-qr"></div>
+                <div class="artifact-meta">
+                  <div id="artifactName" class="artifact-name">app.apk</div>
+                  <div id="artifactSize" class="artifact-sub">0.00 MB</div>
+                  <div id="artifactPkg" class="artifact-sub">com.forge.app</div>
+                </div>
+              </div>
+              <a id="downloadApkBtn" class="btn btn-primary btn-sm" style="width:100%" target="_blank" rel="noopener">DOWNLOAD SIGNED APK</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="paneEmulator" class="panel mobile-hidden">
+        <div class="panel-head">
+          <span class="panel-title"><span class="accent-sq"></span>DEVICE EMULATOR</span>
+          <div style="display:flex;gap:6px">
+            <button id="rotateDeviceBtn" class="btn btn-ghost btn-sm">ROTATE</button>
+            <button id="reloadPreviewBtn" class="btn btn-ghost btn-sm">RELOAD</button>
+          </div>
+        </div>
+        <div class="emulator-stage">
+          <div id="deviceChassis" class="device-chassis">
+            <div class="hw-btn hw-vol-up"></div><div class="hw-btn hw-vol-dn"></div><div class="hw-btn hw-power"></div>
+            <div class="device-screen">
+              <div class="device-statusbar"><span id="emuClock">09:41</span><div class="dynamic-island"><span class="camera-lens"></span></div><span style="font-size:10px;letter-spacing:0.04em">5G 100%</span></div>
+              <iframe id="previewIframe" class="device-iframe" title="Smartphone Preview"></iframe>
+              <div class="device-homebar"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
