@@ -299,37 +299,94 @@ btn.addEventListener('click', () => {
   els.dropzone.addEventListener('click', () => els.projectUploadInput.click());
   els.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropzone.classList.add('dragover'); });
   els.dropzone.addEventListener('dragleave', () => els.dropzone.classList.remove('dragover'));
-  els.dropzone.addEventListener('drop', (e) => { e.preventDefault(); els.dropzone.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleUpload(e.dataTransfer.files[0]); });
-  els.projectUploadInput.addEventListener('change', (e) => { if (e.target.files[0]) handleUpload(e.target.files[0]); e.target.value = ''; });
+  els.dropzone.addEventListener('drop', (e) => { e.preventDefault(); els.dropzone.classList.remove('dragover'); if (e.dataTransfer.files.length) handleUpload(e.dataTransfer.files); });
+  els.projectUploadInput.addEventListener('change', (e) => { if (e.target.files.length) handleUpload(e.target.files); e.target.value = ''; });
 
-  async function handleUpload(file) {
-    const name = file.name.toLowerCase();
+  const BLOCKED_EXT = /\.(sh|bash|py|exe|msi|bat|cmd|apk|aab|dmg|iso|deb|rpm|php|rb|pl|cpp|c|java|kt)$/i;
+
+  async function handleUpload(fileList) {
+    const list = Array.from(fileList || []);
+    if (!list.length) return;
     try {
-      if (name.endsWith('.html') || name.endsWith('.htm')) {
-        state.files.clear(); state.files.set('index.html', new Uint8Array(await file.arrayBuffer()));
-      } else if (name.endsWith('.zip')) {
-        const zip = await JSZip.loadAsync(file);
-        const temp = new Map();
-        for (const [rel, entry] of Object.entries(zip.files)) {
-          if (entry.dir || rel.includes('__MACOSX/') || rel.endsWith('.DS_Store')) continue;
-          temp.set(rel.replace(/^\/+/, ''), await entry.async('uint8array'));
-        }
-        if (!temp.has('index.html')) {
-          const roots = new Set(Array.from(temp.keys()).map((k) => k.split('/')[0]));
-          if (roots.size === 1) {
-            const prefix = Array.from(roots)[0] + '/';
-            if (temp.has(prefix + 'index.html')) {
-              const hoisted = new Map();
-              for (const [k, v] of temp.entries()) hoisted.set(k.slice(prefix.length), v);
-              temp.clear(); for (const [k, v] of hoisted.entries()) temp.set(k, v);
+      if (list.length === 1) {
+        const file = list[0];
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith('.zip')) {
+          const zip = await JSZip.loadAsync(file);
+          const temp = new Map();
+          for (const [rel, entry] of Object.entries(zip.files)) {
+            if (entry.dir || rel.includes('__MACOSX/') || rel.endsWith('.DS_Store')) continue;
+            temp.set(rel.replace(/^\/+/, ''), await entry.async('uint8array'));
+          }
+          if (!temp.has('index.html')) {
+            const roots = new Set(Array.from(temp.keys()).map((k) => k.split('/')[0]));
+            if (roots.size === 1) {
+              const prefix = Array.from(roots)[0] + '/';
+              if (temp.has(prefix + 'index.html')) {
+                const hoisted = new Map();
+                for (const [k, v] of temp.entries()) hoisted.set(k.slice(prefix.length), v);
+                temp.clear(); for (const [k, v] of hoisted.entries()) temp.set(k, v);
+              }
             }
           }
+          if (!temp.has('index.html')) {
+            const singleHtml = Array.from(temp.keys()).find((k) => /^[^/]+\.html?$/i.test(k));
+            if (singleHtml) {
+              temp.set('index.html', temp.get(singleHtml));
+              temp.delete(singleHtml);
+            }
+          }
+          if (!temp.has('index.html')) throw new Error('ZIP archive must contain an HTML file');
+          state.files = temp;
+          state.dirty = false; renderFileList(); openFile('index.html'); await reloadEmulator();
+          showToast(`ZIP loaded: ${file.name} (${state.files.size} files)`, 'success');
+          return;
         }
-        if (!temp.has('index.html')) throw new Error('ZIP archive must contain index.html');
-        state.files = temp;
-      } else { throw new Error('Please upload an .html or .zip file'); }
-      state.dirty = false; renderFileList(); openFile('index.html'); await reloadEmulator(); showToast(`Loaded ${file.name}`, 'success');
-    } catch (err) { showToast(err.message, 'error'); }
+
+        if (BLOCKED_EXT.test(lower)) {
+          throw new Error(`Format "${file.name.split('.').pop()}" cannot be compiled into an Android APK. Upload HTML or ZIP.`);
+        }
+
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const looksHtml = lower.endsWith('.html') || lower.endsWith('.htm') ||
+          (lower.endsWith('.txt') && /^\s*(<!doctype\s+html|<html[\s>])/i.test(dec.decode(bytes.slice(0, 512))));
+
+        if (looksHtml) {
+          state.files.clear();
+          state.files.set('index.html', bytes);
+          state.dirty = false; renderFileList(); openFile('index.html'); await reloadEmulator();
+          showToast(`HTML project loaded: ${file.name}`, 'success');
+          return;
+        }
+
+        state.files.set(file.name, bytes);
+        renderFileList(); openFile(file.name); await reloadEmulator();
+        showToast(`Added "${file.name}" to current project`, 'success');
+        return;
+      }
+
+      // Multiple files selected at once
+      for (const f of list) {
+        if (BLOCKED_EXT.test(f.name)) throw new Error(`Unsupported file "${f.name}" for web APK`);
+      }
+      const hasHtml = list.some((f) => /\.html?$/i.test(f.name));
+      if (hasHtml) state.files.clear();
+      let htmlRenamed = false;
+      for (const f of list) {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        if (hasHtml && !list.some((x) => x.name.toLowerCase() === 'index.html') && !htmlRenamed && /\.html?$/i.test(f.name)) {
+          state.files.set('index.html', bytes);
+          htmlRenamed = true;
+        } else {
+          state.files.set(f.name, bytes);
+        }
+      }
+      state.dirty = false; renderFileList(); openFile(state.files.has('index.html') ? 'index.html' : Array.from(state.files.keys())[0]);
+      await reloadEmulator();
+      showToast(`Loaded ${list.length} files into project`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
   }
 
   function refreshIconPreview() {
