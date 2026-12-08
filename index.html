@@ -85,12 +85,12 @@
         </div>
         <div class="panel-scroll">
           <div id="dropzone" class="dropzone">
-            <div class="dropzone-title">Drop HTML or ZIP Archive</div>
-            <div class="dropzone-sub">Click to browse (.html, .htm, .zip)</div>
-            <input id="projectUploadInput" type="file" accept=".html,.htm,.zip" hidden />
+            <div class="dropzone-title">Upload Files or ZIP Archive</div>
+            <div class="dropzone-sub">Tap to pick any files (auto-detected after upload)</div>
+            <input id="projectUploadInput" type="file" multiple hidden />
           </div>
           <div class="section-bar">
-            <span class="section-label">Workspace Files</span>
+            <span class="section-label">Project Files</span>
             <button id="newFileBtn" class="btn btn-ghost btn-sm">+ FILE</button>
           </div>
           <div id="fileList" class="file-list"></div>
@@ -99,7 +99,7 @@
             <div class="icon-preview-box"><img id="iconPreviewImg" alt="App Icon" /></div>
             <div class="icon-controls">
               <button id="uploadIconBtn" type="button" class="btn btn-ghost btn-sm">UPLOAD ICON</button>
-              <input id="iconUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+              <input id="iconUploadInput" type="file" accept="image/*" hidden />
               <div class="color-picker-wrap"><input id="iconBgInput" type="color" value="#121418" /><span>Adaptive BG</span></div>
             </div>
           </div>
